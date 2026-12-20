@@ -8,40 +8,52 @@ package br.com.megazord7563.constants;
 
 import com.ctre.phoenix6.CANBus;
 import com.team254.lib.drivers.CanDeviceId;
+
 import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.system.DCMotor;
 
-/** Hardware and control constants for the {@link br.com.megazord7563.mechanisms.feeder.Feeder}. */
+/**
+ * Constants and hardware configuration for the
+ * {@link br.com.megazord7563.mechanisms.feeder.Feeder} mechanism.
+ *
+ * <p>Values marked TODO are placeholders: measure or tune them on the real robot.
+ */
 public final class FeederConstants {
-    private FeederConstants() {}
+    private FeederConstants() {
+    }
 
-    /** SystemCore CAN bus used by the feeder motors. */
+    /** SystemCore CAN bus instance bound to {@link CANPort#CAN_D1}. */
     public static final CANBus CAN_BUS = new CANBus(CANPort.CAN_D1);
 
-    /** CAN identifier for the feeder leader Kraken X60. */
-    public static final CanDeviceId LEADER_ID = new CanDeviceId(23, CAN_BUS);
+    /**
+     * CAN device identifier for the feeder leader Kraken X60 motor.
+     *
+     * <p>TODO: {@link HoodConstants#HOOD_ID} is also 23 on this same bus. Two devices cannot share
+     * an ID, so one of them must change before running on the real robot.
+     */
+    public static final CanDeviceId FEEDER_LEADER_ID = new CanDeviceId(23, CAN_BUS);
 
-    /** CAN identifier for the first feeder follower Kraken X60. */
-    public static final CanDeviceId FOLLOWER_ONE_ID = new CanDeviceId(24, CAN_BUS);
+    /** CAN device identifier for the first feeder follower Kraken X60 motor. */
+    public static final CanDeviceId FEEDER_FOLLOWER_ONE_ID = new CanDeviceId(24, CAN_BUS);
 
-    /** CAN identifier for the second feeder follower Kraken X60. */
-    public static final CanDeviceId FOLLOWER_TWO_ID = new CanDeviceId(25, CAN_BUS);
+    /** CAN device identifier for the second feeder follower Kraken X60 motor. */
+    public static final CanDeviceId FEEDER_FOLLOWER_TWO_ID = new CanDeviceId(25, CAN_BUS);
 
-    /** Roller gear ratio, expressed as motor rotations per roller rotation. */
-    public static final double GEAR_RATIO = 1.0;
+    /** Mechanical gear ratio, expressed as motor rotations per roller rotation. */
+    public static final double FEEDER_GEAR_RATIO = 1.0;
 
-    /** Equivalent motor model for the three Kraken X60 motors. */
-    public static final DCMotor MOTOR_MODEL = DCMotor.getKrakenX60(3);
+    /** Equivalent WPILib motor model for the three Kraken X60 feeder motors. */
+    public static final DCMotor FEEDER_MOTOR_MODEL = DCMotor.getKrakenX60(3);
 
     /** Estimated roller assembly moment of inertia in kg*m^2. */
-    public static final double MOMENT_OF_INERTIA_KG_M2 = 0.008;
+    public static final double FEEDER_MOI_KG_M2 = 0.008;
 
     /** Supply current limit applied to each feeder motor, in amps. */
-    public static final double SUPPLY_CURRENT_LIMIT_AMPS = 40.0;
+    public static final double FEEDER_SUPPLY_CURRENT_LIMIT_AMPS = 40.0;
 
-    /** Initial open-loop output while feeding a game piece into the shooter. */
-    public static final double SHOOT_OUTPUT = 1.0;
+    /** Open-loop output while feeding a game piece into the launcher, in the range [-1.0, 1.0]. */
+    public static final double FEEDER_SHOOT_OUTPUT = 1.0;
 
-    /** Initial open-loop output while ejecting a game piece from the feeder. */
-    public static final double OUTTAKE_OUTPUT = -0.25;
+    /** Open-loop output while ejecting a game piece from the feeder, in the range [-1.0, 1.0]. */
+    public static final double FEEDER_OUTTAKE_OUTPUT = -0.25;
 }

@@ -6,13 +6,22 @@ package br.com.megazord7563.mechanisms.launcher;
 
 import org.littletonrobotics.junction.AutoLog;
 
-/** Defines the hardware interface for the launcher flywheel {@link Launcher}. */
+/**
+ * Defines the hardware interface for the launcher flywheel {@link Launcher}.
+ *
+ * <p>Provides methods for reading sensor data and controlling the flywheel motors, supporting both
+ * real hardware and simulation implementations.
+ */
 public interface LauncherIO {
 
-    /** Stores launcher motor measurements for logging and monitoring. */
+    /**
+     * Stores the launcher mechanism's input data for logging and monitoring.
+     *
+     * <p>Automatically generates logging support through AdvantageKit.
+     */
     @AutoLog
     public static class LauncherIOInputs {
-        /** Whether the leader motor is connected to the CAN bus. */
+        /** Whether the leader motor responded on the CAN bus. */
         public boolean leaderConnected = false;
         /** Leader flywheel position in rotations. */
         public double leaderPositionRot = 0.0;
@@ -20,10 +29,10 @@ public interface LauncherIO {
         public double leaderVelocityRps = 0.0;
         /** Voltage applied to the leader motor. */
         public double leaderAppliedVolts = 0.0;
-        /** Leader motor supply current in amps. */
+        /** Supply current drawn by the leader motor in amps. */
         public double leaderCurrentAmps = 0.0;
 
-        /** Whether the aligned follower motor is connected to the CAN bus. */
+        /** Whether the aligned follower motor responded on the CAN bus. */
         public boolean alignedFollowerConnected = false;
         /** Aligned follower flywheel position in rotations. */
         public double alignedFollowerPositionRot = 0.0;
@@ -31,10 +40,10 @@ public interface LauncherIO {
         public double alignedFollowerVelocityRps = 0.0;
         /** Voltage applied to the aligned follower motor. */
         public double alignedFollowerAppliedVolts = 0.0;
-        /** Aligned follower motor supply current in amps. */
+        /** Supply current drawn by the aligned follower motor in amps. */
         public double alignedFollowerCurrentAmps = 0.0;
 
-        /** Whether the first opposed follower motor is connected to the CAN bus. */
+        /** Whether the first opposed follower motor responded on the CAN bus. */
         public boolean opposedFollowerOneConnected = false;
         /** First opposed follower flywheel position in rotations, normalized to flywheel direction. */
         public double opposedFollowerOnePositionRot = 0.0;
@@ -42,10 +51,10 @@ public interface LauncherIO {
         public double opposedFollowerOneVelocityRps = 0.0;
         /** Voltage applied to the first opposed follower motor. */
         public double opposedFollowerOneAppliedVolts = 0.0;
-        /** First opposed follower motor supply current in amps. */
+        /** Supply current drawn by the first opposed follower motor in amps. */
         public double opposedFollowerOneCurrentAmps = 0.0;
 
-        /** Whether the second opposed follower motor is connected to the CAN bus. */
+        /** Whether the second opposed follower motor responded on the CAN bus. */
         public boolean opposedFollowerTwoConnected = false;
         /** Second opposed follower flywheel position in rotations, normalized to flywheel direction. */
         public double opposedFollowerTwoPositionRot = 0.0;
@@ -53,13 +62,22 @@ public interface LauncherIO {
         public double opposedFollowerTwoVelocityRps = 0.0;
         /** Voltage applied to the second opposed follower motor. */
         public double opposedFollowerTwoAppliedVolts = 0.0;
-        /** Second opposed follower motor supply current in amps. */
+        /** Supply current drawn by the second opposed follower motor in amps. */
         public double opposedFollowerTwoCurrentAmps = 0.0;
     }
 
     /** Updates the input values with the latest data from the launcher hardware. */
     public default void updateInputs(LauncherIOInputs inputs) {}
 
-    /** Commands the flywheel velocity in rotations per second using closed-loop control. */
+    /** Sets the flywheel motor output using open-loop control in the range {@code [-1.0, 1.0]}. */
+    public default void setOpenLoop(double output) {}
+
+    /** Commands the flywheel to run at the specified velocity in rotations per second. */
     public default void setVelocity(double velocityRps) {}
+
+    /** Enables brake neutral mode for the launcher motors. */
+    public default void setBrakeControl() {}
+
+    /** Enables coast neutral mode for the launcher motors. */
+    public default void setCoastControl() {}
 }

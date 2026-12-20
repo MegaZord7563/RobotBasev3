@@ -147,12 +147,12 @@ public class DefaultTeleop implements OpMode {
 
 
     /*************************
-     * Laucher Triggers *
+     * Launcher Triggers *
      *************************/
 
     shootTrigger.onTrue(Command.noRequirements(coro -> {
       launcher.setWantedState(br.com.megazord7563.mechanisms.launcher.Launcher.WantedState.SHOOT);
-    }).named("Laucher SHOOT"));
+    }).named("Launcher SHOOT"));
 
     shootTrigger.onFalse(Command.noRequirements(coro -> {
       launcher.setWantedState(br.com.megazord7563.mechanisms.launcher.Launcher.WantedState.LOW_SPEED);
@@ -161,22 +161,28 @@ public class DefaultTeleop implements OpMode {
     /*************************
      * Feeder Triggers *
      *************************/
+    // The feeder keeps its last request until another one replaces it, so every
+    // action that requests SHOOT or OUTTAKE must request IDLE when it ends.
 
     shootTrigger.onTrue(Command.noRequirements(coro -> {
       feeder.setWantedState(br.com.megazord7563.mechanisms.feeder.Feeder.WantedState.SHOOT);
     }).named("Feeder SHOOT"));
 
     shootTrigger.onFalse(Command.noRequirements(coro -> {
-      feeder.setWantedState(br.com.megazord7563.mechanisms.feeder.Feeder.WantedState.SHOOT);
+      feeder.setWantedState(br.com.megazord7563.mechanisms.feeder.Feeder.WantedState.IDLE);
     }).named("Feeder IDLE"));
 
     outtakeButton.onTrue(Command.noRequirements(coro -> {
       feeder.setWantedState(br.com.megazord7563.mechanisms.feeder.Feeder.WantedState.OUTTAKE);
     }).named("Feeder OUTTAKE"));
 
+    // Releasing outtake while the shoot trigger is still held goes back to feeding
+    // (that trigger's onTrue already fired and will not fire again); otherwise stop.
     outtakeButton.onFalse(Command.noRequirements(coro -> {
-      feeder.setWantedState(br.com.megazord7563.mechanisms.feeder.Feeder.WantedState.SHOOT);
-    }).named("Feeder IDLE"));
+      feeder.setWantedState(shootTrigger.getAsBoolean()
+          ? br.com.megazord7563.mechanisms.feeder.Feeder.WantedState.SHOOT
+          : br.com.megazord7563.mechanisms.feeder.Feeder.WantedState.IDLE);
+    }).named("Feeder OUTTAKE release"));
   }
 
   // Stop the drive when the robot is disabled

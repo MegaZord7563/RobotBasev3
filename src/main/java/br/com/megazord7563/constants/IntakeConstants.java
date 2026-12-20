@@ -150,7 +150,7 @@ public final class IntakeConstants {
     public static final double ROLLERS_HOLD_RAD_PER_SEC = 0.0;
 
     /** Proportional velocity gain for roller closed-loop control. */
-    public static final double ROLLERS_KP = 0.05;
+    public static final double ROLLERS_KP = 0.1;
 
     /** Velocity feedforward gain for roller control, in volts per rad/s. */
     public static final double ROLLERS_KV = 0.018;

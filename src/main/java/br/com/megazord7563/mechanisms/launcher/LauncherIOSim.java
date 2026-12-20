@@ -5,7 +5,7 @@
 package br.com.megazord7563.mechanisms.launcher;
 
 import static br.com.megazord7563.constants.LauncherConstants.*;
-import static br.com.megazord7563.constants.RobotConstants.LOOP_PERIOD_SECS;
+import static br.com.megazord7563.constants.RobotConstants.*;
 
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.system.Models;
@@ -17,25 +17,28 @@ public class LauncherIOSim implements LauncherIO {
 
     private final DCMotorSim flywheelSim;
     private final PIDController velocityController =
-            new PIDController(VELOCITY_KP, VELOCITY_KI, VELOCITY_KD);
+            new PIDController(LAUNCHER_VELOCITY_KP, LAUNCHER_VELOCITY_KI, LAUNCHER_VELOCITY_KD);
 
+    private boolean closedLoop = false;
     private double targetVelocityRps = 0.0;
     private double appliedVolts = 0.0;
 
     /** Constructs the simulated flywheel plant from the launcher constants. */
     public LauncherIOSim() {
-        var plant = Models.singleJointedArmFromPhysicalConstants(
-                MOTOR_MODEL, MOMENT_OF_INERTIA_KG_M2, GEAR_RATIO);
-        flywheelSim = new DCMotorSim(plant, MOTOR_MODEL);
+        var flywheelPlant = Models.singleJointedArmFromPhysicalConstants(
+                LAUNCHER_MOTOR_MODEL, LAUNCHER_MOI_KG_M2, LAUNCHER_GEAR_RATIO);
+        this.flywheelSim = new DCMotorSim(flywheelPlant, LAUNCHER_MOTOR_MODEL);
     }
 
-    /** Advances the flywheel simulation and populates the logged inputs. */
+    /** Advances the physics model and populates the logged inputs. */
     @Override
     public void updateInputs(LauncherIOInputs inputs) {
-        double measuredVelocityRps = Units.radiansToRotations(flywheelSim.getAngularVelocity());
-        double pidVolts = velocityController.calculate(measuredVelocityRps, targetVelocityRps);
-        double feedforwardVolts = VELOCITY_KV * targetVelocityRps;
-        appliedVolts = Math.clamp(pidVolts + feedforwardVolts, -12.0, 12.0);
+        if (closedLoop) {
+            double measuredVelocityRps = Units.radiansToRotations(flywheelSim.getAngularVelocity());
+            double pidVolts = velocityController.calculate(measuredVelocityRps, targetVelocityRps);
+            double ffVolts = LAUNCHER_VELOCITY_KV * targetVelocityRps;
+            appliedVolts = Math.clamp(pidVolts + ffVolts, -12.0, 12.0);
+        }
 
         flywheelSim.setInputVoltage(appliedVolts);
         flywheelSim.update(LOOP_PERIOD_SECS);
@@ -69,9 +72,30 @@ public class LauncherIOSim implements LauncherIO {
         inputs.opposedFollowerTwoCurrentAmps = currentPerMotor;
     }
 
-    /** Sets the target flywheel velocity for the simulated closed-loop controller. */
+    /** Applies open-loop voltage demand to the simulated flywheel. */
+    @Override
+    public void setOpenLoop(double output) {
+        closedLoop = false;
+        velocityController.reset();
+        appliedVolts = Math.clamp(output, -1.0, 1.0) * 12.0;
+    }
+
+    /** Enables closed-loop velocity simulation for the flywheel. */
     @Override
     public void setVelocity(double velocityRps) {
+        closedLoop = true;
         targetVelocityRps = Math.max(0.0, velocityRps);
+    }
+
+    /** Stops the simulated flywheel motors by commanding zero output. */
+    @Override
+    public void setBrakeControl() {
+        setOpenLoop(0.0);
+    }
+
+    /** Stops the simulated flywheel motors by commanding zero output. */
+    @Override
+    public void setCoastControl() {
+        setOpenLoop(0.0);
     }
 }

@@ -5,7 +5,7 @@
 package br.com.megazord7563.mechanisms.feeder;
 
 import static br.com.megazord7563.constants.FeederConstants.*;
-import static br.com.megazord7563.constants.RobotConstants.LOOP_PERIOD_SECS;
+import static br.com.megazord7563.constants.RobotConstants.*;
 
 import org.wpilib.math.system.Models;
 import org.wpilib.simulation.DCMotorSim;
@@ -14,16 +14,17 @@ import org.wpilib.simulation.DCMotorSim;
 public class FeederIOSim implements FeederIO {
 
     private final DCMotorSim rollersSim;
+
     private double appliedVolts = 0.0;
 
     /** Constructs the simulated roller plant from the feeder constants. */
     public FeederIOSim() {
-        var plant = Models.singleJointedArmFromPhysicalConstants(
-                MOTOR_MODEL, MOMENT_OF_INERTIA_KG_M2, GEAR_RATIO);
-        rollersSim = new DCMotorSim(plant, MOTOR_MODEL);
+        var rollersPlant = Models.singleJointedArmFromPhysicalConstants(
+                FEEDER_MOTOR_MODEL, FEEDER_MOI_KG_M2, FEEDER_GEAR_RATIO);
+        this.rollersSim = new DCMotorSim(rollersPlant, FEEDER_MOTOR_MODEL);
     }
 
-    /** Advances the roller simulation and populates the logged inputs. */
+    /** Advances the physics model and populates the logged inputs. */
     @Override
     public void updateInputs(FeederIOInputs inputs) {
         rollersSim.setInputVoltage(appliedVolts);
@@ -31,8 +32,7 @@ public class FeederIOSim implements FeederIO {
 
         double positionRad = rollersSim.getAngularPosition();
         double velocityRadPerSec = rollersSim.getAngularVelocity();
-        double totalCurrentAmps = rollersSim.getCurrentDraw();
-        double currentPerMotor = totalCurrentAmps / 3.0;
+        double currentPerMotor = rollersSim.getCurrentDraw() / 3.0;
 
         inputs.leaderConnected = true;
         inputs.leaderPositionRad = positionRad;
@@ -53,9 +53,21 @@ public class FeederIOSim implements FeederIO {
         inputs.followerTwoCurrentAmps = currentPerMotor;
     }
 
-    /** Applies the requested normalized output to the simulated roller assembly. */
+    /** Applies open-loop voltage demand to the simulated rollers. */
     @Override
-    public void setOutput(double output) {
+    public void setOpenLoop(double output) {
         appliedVolts = Math.clamp(output, -1.0, 1.0) * 12.0;
+    }
+
+    /** Stops the simulated feeder motors by commanding zero output. */
+    @Override
+    public void setBrakeControl() {
+        setOpenLoop(0.0);
+    }
+
+    /** Stops the simulated feeder motors by commanding zero output. */
+    @Override
+    public void setCoastControl() {
+        setOpenLoop(0.0);
     }
 }
