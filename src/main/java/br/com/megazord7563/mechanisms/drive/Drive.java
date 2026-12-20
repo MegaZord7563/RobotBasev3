@@ -15,8 +15,7 @@ import br.com.megazord7563.constants.RobotConstants;
 import br.com.megazord7563.constants.RobotConstants.Mode;
 import br.com.megazord7563.constants.TunerConstants;
 import br.com.megazord7563.lib.framework.MechanismModel;
-import choreo.Choreo;
-import choreo.trajectory.Trajectory;
+import choreo.commands3.AutoFactory;
 import choreo.trajectory.SwerveSample;
 import com.pathplanner.lib.command3.AutoBuilder;
 import com.pathplanner.lib.command3.PathfindingCommand;
@@ -29,11 +28,8 @@ import com.pathplanner.lib.path.PathPlannerPath;
 import com.pathplanner.lib.pathfinding.LocalADStar;
 import com.pathplanner.lib.pathfinding.Pathfinding;
 import com.pathplanner.lib.util.PathPlannerLogging;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.Optional;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
@@ -56,7 +52,6 @@ import org.wpilib.math.linalg.Matrix;
 import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
 import org.wpilib.math.system.DCMotor;
-import org.wpilib.system.Timer;
 import org.wpilib.util.Alert;
 import org.wpilib.util.UsageReporting;
 
@@ -78,7 +73,8 @@ import org.wpilib.util.UsageReporting;
  * keep its own pose estimator: {@code RobotState} is the single source of truth
  * for the robot
  * pose.
- * <li>Configure the PathPlanner AutoBuilder and the SysId routines.
+ * <li>Configure the PathPlanner AutoBuilder, the Choreo {@link AutoFactory} and
+ * the SysId routines.
  * </ul>
  *
  * <p>
@@ -151,13 +147,13 @@ public class Drive implements MechanismModel {
       RobotConstants.LOOP_PERIOD_SECS);
 
   /**
-   * Cache of already loaded Choreo trajectories (blue-origin). Mirroring for the
-   * red alliance is
-   * applied when sampling, so a single cache entry serves both alliances. A
-   * missing/invalid file is
-   * cached as {@link Optional#empty()}.
+   * Choreo factory used to build auto routines and trajectories. It loads and
+   * caches the
+   * trajectories, mirrors them for the red alliance, requires this drive while a
+   * trajectory runs
+   * and runs the event marker bindings. Created in the constructor.
    */
-  private final Map<String, Optional<Trajectory<SwerveSample>>> choreoCache = new HashMap<>();
+  private final AutoFactory autoFactory;
 
   /**
    * Lock shared with the odometry thread. Ensures the reads in {@code periodic()}
@@ -258,6 +254,17 @@ public class Drive implements MechanismModel {
         (targetPose) -> {
           Logger.recordOutput("Odometry/TrajectorySetpoint", targetPose);
         });
+
+    // Choreo: pose and reset go through RobotState, the controller is the
+    // feedforward + PID in followTrajectoryChoreo, and trajectories are mirrored
+    // for the red alliance. This drive is required while a trajectory runs.
+    autoFactory = new AutoFactory(
+        this::getPose,
+        this::setPose,
+        this::followTrajectoryChoreo,
+        true,
+        this);
+    configureChoreoEventMarkers();
 
     // Configure SysId: the applied voltage goes straight to the drive motors
     sysId = new SysIdRoutine(
@@ -387,44 +394,83 @@ public class Drive implements MechanismModel {
     return PathfindingCommand.warmupCommand();
   }
 
+  // ------------------------------------------------------------------
+  // Choreo
+  // ------------------------------------------------------------------
+
   /**
-   * Returns true when blue-origin Choreo trajectories must be mirrored (red
-   * alliance).
+   * Registers the Choreo event markers that belong to the drive itself.
+   *
+   * <p>
+   * {@link AutoFactory#bind(String, Command)} binds a command to the event marker
+   * with that name in
+   * <b>every trajectory created after this call</b>, so all bindings must be
+   * registered before any
+   * routine is built. The routine body only runs when its opmode is selected, so
+   * calling this from
+   * the constructor is early enough.
+   *
+   * <p>
+   * Markers that need other mechanisms (intake, hood, shooter...) should be bound
+   * where those
+   * mechanisms are available, with {@link #bindChoreoEvent(String, Command)}.
+   * Bindings only run for
+   * trajectories created through {@code AutoRoutine.trajectory(String)}, not
+   * through
+   * {@code AutoFactory.trajectoryCmd(String)}.
    */
-  private static boolean choreoMirrorForRed() {
-    return MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED;
+  private void configureChoreoEventMarkers() {
+    // TODO: adicionar os event markers do Choreo que dependem apenas do drive.
+    // O nome precisa ser exatamente o mesmo do event marker criado no Choreo.
+    //
+    // autoFactory.bind("Stop", Command.noRequirements(coroutine -> stop()).named("ChoreoStop"));
+    // autoFactory.bind("ExemploMarker", algumComando);
   }
 
   /**
-   * Loads a Choreo trajectory from disk only the first time it is requested;
-   * afterwards it comes
-   * from the cache. A missing/invalid file is cached as empty (Choreo already
-   * reports the error).
+   * Binds a command to the Choreo event marker called {@code name} in every
+   * trajectory created
+   * after this call. Use it from the robot setup to bind markers that need other
+   * mechanisms, e.g.
+   * {@code drive.bindChoreoEvent("Intake", intake.deployCmd())}.
+   *
+   * @param name event marker name, exactly as written in Choreo
+   * @param cmd  command to run when the marker is reached
+   * @return this drive, to chain several bindings
    */
-  private Optional<Trajectory<SwerveSample>> loadChoreo(String name) {
-    return choreoCache.computeIfAbsent(name, Choreo::loadTrajectory);
+  public Drive bindChoreoEvent(String name, Command cmd) {
+    autoFactory.bind(name, cmd);
+    return this;
   }
 
   /**
-   * Loads Choreo trajectories ahead of the match so no JSON parsing happens in
-   * the middle of the
-   * autonomous period. Call it outside the control loop (robot constructor or the
-   * autonomous
-   * OpMode constructor), e.g.
-   * {@code drive.preloadChoreoTrajectories("Auto1_Part1",
-   * "Auto1_Part2")}.
+   * Returns the Choreo factory. Use it to register autonomous routines, e.g.
+   * {@code drive.getAutoFactory().addRoutine(this, "Two Piece", routine -> {...})}.
+   */
+  public AutoFactory getAutoFactory() {
+    return autoFactory;
+  }
+
+  /**
+   * Returns the command that warms up Choreo so there is no delay at the start of
+   * auto. Schedule it
+   * once in the robot constructor. It requires no mechanisms, so it can run while
+   * disabled.
+   */
+  public Command choreoWarmupCmd() {
+    return autoFactory.warmupCmd();
+  }
+
+  /**
+   * Loads Choreo trajectories into the factory cache ahead of the match so no
+   * JSON parsing happens when the autonomous routine is built. Call it from the
+   * robot constructor, outside the control loop.
    *
    * @param names trajectory names, without extension
    */
   public void preloadChoreoTrajectories(String... names) {
     for (String name : names) {
-      loadChoreo(name)
-          .ifPresent(
-              t -> {
-                // Exercise the sampling path for both alliances
-                t.sampleAt(0.0, false);
-                t.sampleAt(0.0, true);
-              });
+      autoFactory.cache().loadTrajectory(name);
     }
   }
 
@@ -436,67 +482,10 @@ public class Drive implements MechanismModel {
   }
 
   /**
-   * Returns a command that resets odometry to the starting pose of a Choreo
-   * trajectory. The pose is
-   * mirrored for the red alliance.
-   */
-  public Command choreoResetOdometry(String trajectoryName) {
-    return run(coroutine -> {
-      loadChoreo(trajectoryName)
-          .flatMap(t -> t.getInitialPose(choreoMirrorForRed()))
-          .ifPresent(this::setPose);
-    })
-        .named("ChoreoResetOdometry_" + trajectoryName);
-  }
-
-  /**
-   * Returns a command that follows the named Choreo trajectory and stops the drive afterwards.
-   *
-   * <p>The trajectory is read from the cache (loaded from src/main/deploy/choreo on first use, or
-   * earlier with {@link #preloadChoreoTrajectories(String...)}). Blue-origin trajectories are
-   * mirrored on the red alliance. The command ends when the trajectory time has elapsed, after
-   * commanding the exact final sample. If the file cannot be loaded, it does nothing.
-   *
-   * @param trajectoryName trajectory name, without extension
-   * @return the trajectory-following command
-   */
-  public Command choreoTrajectoryCmd(String trajectoryName) {
-    return run(coro -> {
-      Optional<Trajectory<SwerveSample>> loaded = loadChoreo(trajectoryName);
-      if (loaded.isEmpty()) {
-        return; // Choreo already reported the missing/invalid file
-      }
-      Trajectory<SwerveSample> trajectory = loaded.get();
-      boolean mirror = choreoMirrorForRed();
-      double totalTime = trajectory.getTotalTime();
-
-      // Don't let the PID state of a previous trajectory leak into this one
-      resetChoreoControllers();
-
-      double startTime = Timer.getTimestamp();
-
-      // Runs every cycle: follows the current sample, finishes when time is up
-      coro.waitUntil(() -> {
-        double elapsed = Timer.getTimestamp() - startTime;
-        if (elapsed >= totalTime) {
-          return true;
-        }
-        Optional<SwerveSample> sample = trajectory.sampleAt(elapsed, mirror);
-        sample.ifPresent(this::followTrajectoryChoreo);
-        return sample.isEmpty(); // stop early if there is no sample
-      });
-
-      // Last cycle: command the exact final pose before stop() runs
-      trajectory.sampleAt(totalTime, mirror).ifPresent(this::followTrajectoryChoreo);
-      coro.yield();
-    })
-        .whenExited(this::stop)
-        .named("ChoreoTrajectory_" + trajectoryName);
-  }
-
-  /**
    * Follows a Choreo swerve sample using field-relative feedforward and pose
-   * feedback.
+   * feedback. It is the
+   * controller given to the {@link AutoFactory}, which calls it every cycle while
+   * a trajectory runs.
    *
    * <p>
    * Choreo samples are expressed in the field coordinate frame. The corrected
@@ -523,6 +512,10 @@ public class Drive implements MechanismModel {
 
     runVelocity(robotVelocities);
   }
+
+  // ------------------------------------------------------------------
+  // PathPlanner
+  // ------------------------------------------------------------------
 
   /**
    * Pathfinds to a specific pose using PathPlanner. The pose is read when the

@@ -16,12 +16,14 @@ import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
+import org.wpilib.command3.Command;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.button.CommandGamepad;
 
 import br.com.megazord7563.lib.ShootCalculator;
 import br.com.megazord7563.mechanisms.drive.Drive;
 import br.com.megazord7563.mechanisms.intake.Intake;
+import br.com.megazord7563.mechanisms.intake.Intake.WantedState;
 import br.com.megazord7563.mechanisms.shooter.hood.Hood;
 
 /**
@@ -64,6 +66,14 @@ public class Robot extends LoggedOpModeRobot {
         drive = systems.getDrive();
         intake = systems.getIntake();
         hood = systems.getHood();
+
+        Scheduler.getDefault().schedule(drive.choreoWarmupCmd());
+        drive.getAutoFactory().bind(
+                "Intake",
+                Command.noRequirements(
+                        coroutine -> intake.setWantedState(WantedState.INTAKE))
+                        .named("Intake"));
+        drive.preloadChoreoTrajectories("NewPath"); 
     }
 
     /**
