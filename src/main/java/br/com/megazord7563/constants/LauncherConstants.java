@@ -31,29 +31,27 @@ public final class LauncherConstants {
     public static final CanDeviceId OPPOSED_FOLLOWER_TWO_ID = new CanDeviceId(29, CAN_BUS);
 
     /** Mechanical gear ratio, expressed as motor rotations per flywheel rotation. */
-    public static final double GEAR_RATIO = 1.0; // TODO: Verify the final flywheel gear ratio.
+    public static final double GEAR_RATIO = 1.0; 
 
     /** Equivalent motor model for the four Kraken X60 flywheel motors. */
     public static final DCMotor MOTOR_MODEL = DCMotor.getKrakenX60(4);
 
     /** Estimated flywheel moment of inertia in kg*m^2. */
-    public static final double MOMENT_OF_INERTIA_KG_M2 = 0.004; // TODO: Measure the flywheel inertia.
+    public static final double MOMENT_OF_INERTIA_KG_M2 = 0.004; 
 
     /** Supply current limit applied to each launcher motor, in amps. */
     public static final double SUPPLY_CURRENT_LIMIT_AMPS = 40.0;
 
     /** Low-speed flywheel target in rotations per second. */
-    public static final double LOW_SPEED_RPS = 0.0; // TODO: Set the low-speed target.
-
+    public static final double LOW_SPEED_RPS = 20; 
     /** Shooting flywheel target in rotations per second. */
-    public static final double SHOOT_RPS = 0.0; // TODO: Set the final shooting speed.
 
     // ------------------------------------------------------------------
     // Velocity PID and feedforward
     // ------------------------------------------------------------------
 
     /** Velocity proportional gain in volts per rotation per second. */
-    public static final double VELOCITY_KP = 0.11; // TODO: Tune on the real flywheel.
+    public static final double VELOCITY_KP = 0.11; 
 
     /** Velocity integral gain in volts per rotation. */
     public static final double VELOCITY_KI = 0.0;
@@ -62,5 +60,5 @@ public final class LauncherConstants {
     public static final double VELOCITY_KD = 0.0;
 
     /** Velocity feedforward gain in volts per rotation per second. */
-    public static final double VELOCITY_KV = 0.12; // TODO: Characterize the real flywheel.
+    public static final double VELOCITY_KV = 0.12;
 }

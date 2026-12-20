@@ -25,8 +25,8 @@ import br.com.megazord7563.mechanisms.drive.Drive;
 import br.com.megazord7563.mechanisms.intake.Intake;
 import br.com.megazord7563.mechanisms.intake.Intake.WantedState;
 import br.com.megazord7563.mechanisms.feeder.Feeder;
+import br.com.megazord7563.mechanisms.hood.Hood;
 import br.com.megazord7563.mechanisms.launcher.Launcher;
-import br.com.megazord7563.mechanisms.shooter.hood.Hood;
 
 /**
  * Main robot class responsible for initializing and coordinating

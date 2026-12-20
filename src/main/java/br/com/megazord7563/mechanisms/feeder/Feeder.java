@@ -22,7 +22,7 @@ public class Feeder implements MechanismModel {
         /** Stop the feeder rollers. */
         IDLE,
         /** Feed a game piece toward the shooter. */
-        SHOT,
+        SHOOT,
         /** Eject a game piece out of the feeder. */
         OUTTAKE
     }
@@ -30,7 +30,7 @@ public class Feeder implements MechanismModel {
     /** State currently executed by the feeder state machine. */
     public enum SystemState {
         IDLE,
-        SHOT,
+        SHOOT,
         OUTTAKE
     }
 
@@ -49,11 +49,11 @@ public class Feeder implements MechanismModel {
         this.io = io;
 
         var idle = addState(SystemState.IDLE, loopCommand("Feeder Idle", this::applyIdle));
-        var shot = addState(SystemState.SHOT, loopCommand("Feeder Shot", this::applyShot));
+        var shot = addState(SystemState.SHOOT, loopCommand("Feeder Shot", this::applyShot));
         var outtake = addState(SystemState.OUTTAKE, loopCommand("Feeder Outtake", this::applyOuttake));
 
         bind(idle, WantedState.IDLE, shot, outtake);
-        bind(shot, WantedState.SHOT, idle, outtake);
+        bind(shot, WantedState.SHOOT, idle, outtake);
         bind(outtake, WantedState.OUTTAKE, idle, shot);
 
         stateMachine.setInitialState(idle);
@@ -91,7 +91,7 @@ public class Feeder implements MechanismModel {
     }
 
     private void applyShot() {
-        commandOutput(FeederConstants.SHOT_OUTPUT);
+        commandOutput(FeederConstants.SHOOT_OUTPUT);
     }
 
     private void applyOuttake() {

@@ -7,6 +7,7 @@
 package br.com.megazord7563.mechanisms.launcher;
 
 import br.com.megazord7563.constants.LauncherConstants;
+import br.com.megazord7563.lib.ShootCalculator;
 import br.com.megazord7563.lib.framework.MechanismModel;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.command3.Command;
@@ -96,7 +97,13 @@ public class Launcher implements MechanismModel {
     }
 
     private void applyShoot() {
-        commandVelocity(LauncherConstants.SHOOT_RPS);
+        commandShootVelocity();
+    }
+
+    private void commandShootVelocity() {
+        targetVelocityRps = Math.max(0.0,  ShootCalculator.getInstance().getFlywheelSpeedRps());
+        Logger.recordOutput("Launcher/Setpoint/VelocityRps", targetVelocityRps);
+        io.setVelocity(targetVelocityRps);
     }
 
     private void commandVelocity(double velocityRps) {

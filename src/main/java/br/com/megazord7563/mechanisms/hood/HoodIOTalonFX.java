@@ -4,7 +4,7 @@
  * the WPILib BSD license file in the root directory of this project.
  */
 
-package br.com.megazord7563.mechanisms.shooter.hood;
+package br.com.megazord7563.mechanisms.hood;
 
 import br.com.megazord7563.constants.HoodConstants;
 import com.ctre.phoenix6.BaseStatusSignal;

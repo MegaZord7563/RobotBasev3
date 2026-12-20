@@ -17,9 +17,10 @@ import br.com.megazord7563.Robot;
 import br.com.megazord7563.commands.drive.DriveCommands;
 import br.com.megazord7563.constants.DriveConstants.DriveSpeedMode;
 import br.com.megazord7563.mechanisms.drive.Drive;
+import br.com.megazord7563.mechanisms.feeder.Feeder;
+import br.com.megazord7563.mechanisms.hood.Hood;
 import br.com.megazord7563.mechanisms.intake.Intake;
-import br.com.megazord7563.mechanisms.intake.Intake.WantedState;
-import br.com.megazord7563.mechanisms.shooter.hood.Hood;
+import br.com.megazord7563.mechanisms.launcher.Launcher;
 
 /**
  * Default teleop mode: drives the robot with the driver controller and operate
@@ -30,6 +31,8 @@ public class DefaultTeleop implements OpMode {
   private final Robot robot;
   private final Drive drive;
   private final Intake intake;
+  private final Launcher launcher;
+  private final Feeder feeder;
   private final Hood hood;
   private final CommandGamepad driverController;
 
@@ -38,6 +41,8 @@ public class DefaultTeleop implements OpMode {
     this.drive = this.robot.drive;
     this.intake = this.robot.intake;
     this.hood = this.robot.hood;
+    this.feeder = this.robot.feeder;
+    this.launcher = this.robot.launcher;
     this.driverController = this.robot.driverController;
 
     Trigger shootTrigger = new Trigger(driverController.rightTrigger(0.3));
@@ -90,42 +95,42 @@ public class DefaultTeleop implements OpMode {
 
     intakeButton.onTrue(
         Command.noRequirements(coro -> {
-          intake.setWantedState(WantedState.INTAKE);
+          intake.setWantedState(br.com.megazord7563.mechanisms.intake.Intake.WantedState.INTAKE);
         }).named("Intake run"));
 
     outtakeButton.onTrue(
         Command.noRequirements(coro -> {
-          intake.setWantedState(WantedState.OUTTAKE);
+          intake.setWantedState(br.com.megazord7563.mechanisms.intake.Intake.WantedState.OUTTAKE);
         }).named("Intake outtake"));
 
     outtakeButton.onFalse(
         Command.noRequirements(coro -> {
-          intake.setWantedState(WantedState.IDLE);
+          intake.setWantedState(br.com.megazord7563.mechanisms.intake.Intake.WantedState.IDLE);
         }).named("Intake IDLE"));
 
     intakeButton.onFalse(
         Command.noRequirements(coro -> {
-          intake.setWantedState(WantedState.IDLE);
+          intake.setWantedState(br.com.megazord7563.mechanisms.intake.Intake.WantedState.IDLE);
         }).named("Intake IDLE"));
 
     IntakeHome.onTrue(Command.noRequirements(coro -> {
-      intake.setWantedState(WantedState.STOW);
+      intake.setWantedState(br.com.megazord7563.mechanisms.intake.Intake.WantedState.STOW);
     }).named("Intake STOW"));
 
     IntakeDeploy.onTrue(Command.noRequirements(coro -> {
-      intake.setWantedState(WantedState.DEPLOY);
+      intake.setWantedState(br.com.megazord7563.mechanisms.intake.Intake.WantedState.DEPLOY);
     }).named("Intake DEPLOY"));
 
     enable.onTrue(Command.noRequirements(coro -> {
-      intake.setWantedState(WantedState.DEPLOY);
+      intake.setWantedState(br.com.megazord7563.mechanisms.intake.Intake.WantedState.DEPLOY);
     }).named("Intake DEPLOY"));
 
     shootTrigger.onTrue(Command.noRequirements(coro -> {
-      intake.setWantedState(WantedState.HOME);
+      intake.setWantedState(br.com.megazord7563.mechanisms.intake.Intake.WantedState.HOME);
     }).named("Intake HOME SHOOT"));
 
     shootTrigger.onFalse(Command.noRequirements(coro -> {
-      intake.setWantedState(WantedState.DEPLOY);
+      intake.setWantedState(br.com.megazord7563.mechanisms.intake.Intake.WantedState.DEPLOY);
     }).named("Intake DEPLOY"));
 
     /*************************
@@ -133,12 +138,45 @@ public class DefaultTeleop implements OpMode {
      *************************/
 
     shootTrigger.onTrue(Command.noRequirements(coro -> {
-      hood.setWantedState(br.com.megazord7563.mechanisms.shooter.hood.Hood.WantedState.SHOOTING);
+      hood.setWantedState(br.com.megazord7563.mechanisms.hood.Hood.WantedState.SHOOTING);
     }).named("Hood SHOOT"));
 
     shootTrigger.onFalse(Command.noRequirements(coro -> {
-      hood.setWantedState(br.com.megazord7563.mechanisms.shooter.hood.Hood.WantedState.HOME);
+      hood.setWantedState(br.com.megazord7563.mechanisms.hood.Hood.WantedState.HOME);
     }).named("Hood HOME"));
+
+
+    /*************************
+     * Laucher Triggers *
+     *************************/
+
+    shootTrigger.onTrue(Command.noRequirements(coro -> {
+      launcher.setWantedState(br.com.megazord7563.mechanisms.launcher.Launcher.WantedState.SHOOT);
+    }).named("Laucher SHOOT"));
+
+    shootTrigger.onFalse(Command.noRequirements(coro -> {
+      launcher.setWantedState(br.com.megazord7563.mechanisms.launcher.Launcher.WantedState.LOW_SPEED);
+    }).named("Launcher LOW_SPEED"));
+
+    /*************************
+     * Feeder Triggers *
+     *************************/
+
+    shootTrigger.onTrue(Command.noRequirements(coro -> {
+      feeder.setWantedState(br.com.megazord7563.mechanisms.feeder.Feeder.WantedState.SHOOT);
+    }).named("Feeder SHOOT"));
+
+    shootTrigger.onFalse(Command.noRequirements(coro -> {
+      feeder.setWantedState(br.com.megazord7563.mechanisms.feeder.Feeder.WantedState.SHOOT);
+    }).named("Feeder IDLE"));
+
+    outtakeButton.onTrue(Command.noRequirements(coro -> {
+      feeder.setWantedState(br.com.megazord7563.mechanisms.feeder.Feeder.WantedState.OUTTAKE);
+    }).named("Feeder OUTTAKE"));
+
+    outtakeButton.onFalse(Command.noRequirements(coro -> {
+      feeder.setWantedState(br.com.megazord7563.mechanisms.feeder.Feeder.WantedState.SHOOT);
+    }).named("Feeder IDLE"));
   }
 
   // Stop the drive when the robot is disabled

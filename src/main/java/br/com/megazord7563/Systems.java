@@ -30,14 +30,14 @@ import br.com.megazord7563.mechanisms.feeder.Feeder;
 import br.com.megazord7563.mechanisms.feeder.FeederIO;
 import br.com.megazord7563.mechanisms.feeder.FeederIOSim;
 import br.com.megazord7563.mechanisms.feeder.FeederIOTalonFX;
+import br.com.megazord7563.mechanisms.hood.Hood;
+import br.com.megazord7563.mechanisms.hood.HoodIO;
+import br.com.megazord7563.mechanisms.hood.HoodIOSim;
+import br.com.megazord7563.mechanisms.hood.HoodIOTalonFX;
 import br.com.megazord7563.mechanisms.launcher.Launcher;
 import br.com.megazord7563.mechanisms.launcher.LauncherIO;
 import br.com.megazord7563.mechanisms.launcher.LauncherIOSim;
 import br.com.megazord7563.mechanisms.launcher.LauncherIOTalonFX;
-import br.com.megazord7563.mechanisms.shooter.hood.Hood;
-import br.com.megazord7563.mechanisms.shooter.hood.HoodIO;
-import br.com.megazord7563.mechanisms.shooter.hood.HoodIOSim;
-import br.com.megazord7563.mechanisms.shooter.hood.HoodIOTalonFX;
 
 /**
  * Container responsible for constructing, registering and managing robot mechanisms.

@@ -14,7 +14,7 @@ import org.wpilib.math.util.Units;
 
 /**
  * Constants and hardware configuration for the
- * {@link br.com.megazord7563.mechanisms.shooter.hood.Hood} mechanism.
+ * {@link br.com.megazord7563.mechanisms.hood.Hood} mechanism.
  *
  * <p>Values marked TODO are placeholders: measure or tune them on the real robot.
  */

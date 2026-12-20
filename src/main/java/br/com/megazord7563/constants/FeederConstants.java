@@ -40,7 +40,7 @@ public final class FeederConstants {
     public static final double SUPPLY_CURRENT_LIMIT_AMPS = 40.0;
 
     /** Initial open-loop output while feeding a game piece into the shooter. */
-    public static final double SHOT_OUTPUT = 0.30;
+    public static final double SHOOT_OUTPUT = 1.0;
 
     /** Initial open-loop output while ejecting a game piece from the feeder. */
     public static final double OUTTAKE_OUTPUT = -0.25;
